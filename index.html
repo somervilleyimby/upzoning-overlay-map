@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your block, over time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE public explainer reached from a QR code: plain, local, sourced; facts do the persuading
+   IDEA the city tax-map sheet from the lot finder, turned into a door-hanger about your own block, now with a calendar
+   PICTURE the 3D model of the overlay area growing year by year, then your block from above and in 3D
+   COLOUR land #fbfbf2 ground, ink #13242e, green for 6 stories, slate blue for 4 stories, amber for pending check
+   TYPE Overpass 800 + Overpass, same as the lot finder
+   LAYOUT one phone column; at 900px+ the picture and the words sit side by side */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6eee9);--muted:light-dark(#56656b,#9fb3b7);
+--line:light-dark(#d8d7c9,#25414b);--panel:light-dark(#ffffff,#112630);--field:light-dark(#ffffff,#0b1a21);
+--street:light-dark(#dfe7e6,#071218);--lot:light-dark(#fbfbf2,#173039);--lotdim:light-dark(#efefe5,#10232b);--lotline:light-dark(#b8b7a6,#2e4d58);
+--nb:light-dark(#86b896,#8cc79f);--nb4:light-dark(#8fa5bd,#8fa8c3);--roof:light-dark(#9e978b,#46535a);--cbroof:light-dark(#aea99e,#34434a);--street3d:light-dark(#b9c0c2,#08141a);--eb:light-dark(#efe9da,#5d6f75);--cb:light-dark(#d9d5c9,#3a4c53);
+--a:light-dark(#3f8a57,#7cc495);--b:light-dark(#6a84a1,#97aec8);--aink:light-dark(#2c6a40,#a3dcb4);--bink:light-dark(#465f7a,#b8cbe0);
+--acc:light-dark(#3d5a73,#9cc0dc);--home:light-dark(#e8b923,#f2c94c);--chk:light-dark(#b26b00,#f2b350)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,6.4vw,46px)}
+h2{font-size:clamp(23px,4.6vw,30px)}
+h3{font-size:18px}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(16px,4vw)}
+.top{padding:22px 0 14px}
+.lede{margin-top:10px;font-size:17px;max-width:58ch}
+.muted{color:var(--muted)}
+.small{font-size:14px;color:var(--muted)}
+.k6,.k4,.kp,.kh{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;flex:none}
+.k6{background:var(--a)}.k4{background:var(--b)}.kp{border:2px dashed var(--chk);background:none}.kh{background:var(--home);border-radius:50%}
+.n6{color:var(--aink);font-weight:800}.n4{color:var(--bink);font-weight:800}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:28px}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);align-items:start}}
+.stage{position:relative;height:min(62vh,560px);min-height:330px;background:var(--street);border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.seg{position:absolute;left:10px;top:10px;right:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
+.tog{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;pointer-events:auto}
+.tog button{border:0;background:none;color:var(--ink);font:600 15px Overpass,sans-serif;padding:0 13px;height:38px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tog.sm button{font-size:14px;padding:0 11px;height:34px}
+@media(max-width:420px){.tog button{padding:0 9px;font-size:14px}}
+.cap{position:absolute;left:10px;bottom:10px;right:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;z-index:2;pointer-events:none}
+.cap b{font-weight:800}
+.status{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px;text-align:center;padding:20px;z-index:1}
+.status[hidden]{display:none}
+/* timeline */
+.tl{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px 8px}
+.tlrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;display:grid;place-items:center;flex:none}
+.play svg{width:16px;height:16px;fill:currentColor}
+.yr{display:flex;flex-direction:column;line-height:1.1;margin-right:auto}
+.yr b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.yr span{font-size:13px;color:var(--muted)}
+.rate{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.rate select{height:40px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font:600 16px Overpass,sans-serif;padding:0 8px}
+.tl input[type=range]{width:100%;height:32px;accent-color:var(--a);margin:6px 0 0}
+.tlc{position:relative;height:120px}
+.tlc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tlc text{font:13px Overpass,sans-serif;fill:var(--muted)}
+.tally{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:2px 0 16px}
+.tile{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:10px 12px}
+.tile b{display:block;font-size:clamp(28px,6vw,38px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.tile.a b{color:var(--aink)}.tile.b b{color:var(--bink)}
+.tile span{display:block;font-size:14px;color:var(--muted);margin-top:4px;line-height:1.3}
+form.find{background:var(--ink);color:var(--bg);border-radius:10px;padding:16px;position:relative}
+form.find label{display:block;font-weight:800;font-size:19px;line-height:1.2;margin-bottom:10px}
+.row{display:flex;gap:8px}
+.row input{flex:1;height:48px;border:0;border-radius:6px;background:var(--field);color:var(--ink);font:17px Overpass,sans-serif;padding:0 12px}
+.row button,.btn{height:48px;border:0;border-radius:6px;background:var(--home);color:#1a1400;font:800 17px Overpass,sans-serif;padding:0 18px;cursor:pointer}
+.cbtn{display:inline-flex;align-items:center;margin-top:14px;text-decoration:none}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:15px;height:44px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sug{list-style:none;margin:6px 0 0;padding:0;background:var(--panel);color:var(--ink);border-radius:6px;overflow:hidden}
+.sug:empty{display:none}
+.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:16px Overpass,sans-serif;padding:11px 12px;cursor:pointer}
+.sug button:hover,.sug button[aria-selected=true]{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.err{margin-top:8px;font-size:15px;color:light-dark(#ffd9a0,#f2b350)}
+.err:empty{display:none}
+.explain{margin-top:16px;display:grid;gap:10px;font-size:15px}
+.explain p{max-width:62ch}
+/* results */
+.res[hidden],.home[hidden]{display:none}
+.back{border:0;background:none;color:var(--muted);font:600 15px Overpass,sans-serif;cursor:pointer;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+.mine{margin-top:14px;border-left:5px solid var(--line);padding:4px 0 4px 12px}
+.mine.A{border-color:var(--a)}.mine.B{border-color:var(--b)}
+.mine p+p{margin-top:6px}
+.sec{padding:22px 0;border-top:1px solid var(--line)}
+.sec>p{margin-top:6px;max-width:62ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);align-items:start}}
+.map{position:relative;height:min(70vh,560px);min-height:340px;background:var(--street);border-radius:10px;overflow:hidden;border:1px solid var(--line);margin-top:12px}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoom button{width:44px;height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;font:600 20px Overpass,sans-serif;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:8px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:12px 14px;margin-top:12px}
+.card h3{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.card h3 small{font-size:14px;font-weight:600;white-space:nowrap}
+.why{margin:8px 0 0;padding-left:18px;font-size:15px}
+.why li+li{margin-top:4px}
+.pend{margin-top:8px;font-size:13px;opacity:.75}
+.list{margin-top:12px;border-top:1px solid var(--line)}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:10px 2px;cursor:pointer;font:15px Overpass,sans-serif}
+.li:hover,.li[aria-current=true]{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.li b{font-weight:600}
+.li small{grid-column:1;color:var(--muted);font-size:14px}
+.li .s{grid-row:1/3;grid-column:2;align-self:center;font-weight:800;white-space:nowrap}
+.cta{background:var(--ink);color:var(--bg);border-radius:10px;padding:20px;margin:6px 0 22px}
+.cta p{margin-top:6px;max-width:60ch}
+.cta a{display:inline-flex;align-items:center;height:48px;margin-top:14px;padding:0 18px;border-radius:6px;background:var(--home);color:#1a1400;font-weight:800;text-decoration:none}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 32px;padding:18px 0 34px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.notes h3{font-size:16px;color:var(--ink);margin-bottom:4px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="home" id="home">
+  <header class="top">
+    <h1>What would the Upzoning Overlay Proposal Look Like In Somerville?</h1>
+    <p class="lede">Somerville is short about 10,000 homes by the city's own estimates. To help with our housing crisis, a new proposed pilot, the Upzoning Overlay, would let house lots within ½ mile of these three T stations be rebuilt as 4- to 6-story buildings that house more people, with 20% of the new homes permanently affordable. Change would be gradual: about one or two new buildings per street each decade. Press play to watch how it might change these areas year by year, and learn more below about how it would help fix our housing crisis.</p>
+    <a class="btn cbtn" href="https://somervilleyimby.org/resources/public-comment-toolkit/" target="_blank" rel="noopener">Submit a Public Comment to Support The Overlay</a>
+  </header>
+  <div class="hero">
+    <div>
+      <div class="stage" id="hstage">
+        <canvas id="hc" aria-label="3D model of the overlay area around the chosen station"></canvas>
+        <div class="seg">
+          <div class="tog" role="group" aria-label="Show" id="hmode"><button data-m="0" aria-pressed="false">Today</button><button data-m="1" aria-pressed="true">Over time</button></div>
+          <div class="tog sm" role="group" aria-label="Station" id="hst"><button data-s="0" aria-pressed="true">Davis</button><button data-s="1" aria-pressed="false">Porter</button><button data-s="2" aria-pressed="false">Ball Sq</button></div>
+        </div>
+        <div class="status" id="hstatus">Loading Somerville's parcels…</div>
+        <div class="cap" id="hcap" hidden></div>
+      </div>
+      <div class="tl" id="tl">
+        <div class="tlrow">
+          <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playico" d="M3 1.5v13l11-6.5z"/></svg></button>
+          <div class="yr"><b id="yr">2026</b><span id="yrs">Before building starts (assumed 2030)</span></div>
+          <label class="rate">Share of eligible lots rebuilt each year <select class="ratesel" aria-label="Share of eligible lots rebuilt each year"><option value="0.0025">0.25%</option><option value="0.005" selected>0.5%</option><option value="0.01">1%</option><option value="0.02">2%</option></select></label>
+        </div>
+        <input type="range" id="ys" min="2026" max="2080" step="any" value="2026" aria-label="Year">
+        <div class="tlc"><svg id="tlsvg" role="img" aria-label="Lots rebuilt over time near the chosen station"></svg></div>
+      </div>
+      <p class="small" style="margin-top:6px">Drag to turn, pinch or scroll to zoom. New buildings are the largest each lot allows, not actual plans. The timeline is a scenario, not a forecast: which lots rebuild, and when, is up to their owners.</p>
+    </div>
+    <div>
+      <div class="tally">
+        <div class="tile a"><b id="tA">–</b><span><i class="k6"></i>lots could go up to 6 stories</span></div>
+        <div class="tile b"><b id="tB">–</b><span><i class="k4"></i>lots could go up to 4 stories</span></div>
+      </div>
+      <form class="find" id="find" autocomplete="off">
+        <label for="q">Enter an address to see how this would affect your block</label>
+        <div class="row"><input id="q" type="text" inputmode="text" placeholder="e.g. 123 Main St" aria-describedby="qerr" aria-autocomplete="list" aria-controls="sug"><button type="submit">Show me</button></div>
+        <ul class="sug" id="sug" role="listbox" aria-label="Matching addresses"></ul>
+        <p class="err" id="qerr" aria-live="polite"></p>
+      </form>
+      <div class="explain">
+        <p><b>Who qualifies.</b> Lots zoned Neighborhood Residence (most of Somerville's house lots) within a ½-mile walk of Davis, Porter, or Ball Square station (§8.5.3). The proposal measures that walk along sidewalks and public ways from the nearest station entrance, and a lot the line cuts through counts in full. This tool follows that rule, measuring walks along streets and paths in OpenStreetMap from each station's MBTA entrances, so results near the edge are approximate. A lot at least 45 ft wide and 80 ft deep can hold a 6-story apartment building; one at least 36 × 70 ft can hold a 4-story multi-plex (Table 8.5.4).</p>
+        <p><b>What changes.</b> No special permit or hearing for buildings that meet the rules (§8.5.8), no parking required (§8.5.7), and an affordable-housing requirement for larger buildings (Table 8.5.4(b)).</p>
+        <p><b>What it adds.</b> Somerville YIMBY estimates about 1,500 new homes from 2030 to 2040. Inclusionary zoning makes 20% of them price-controlled for good, about 300 homes. New buildings must keep at least 35% of the lot as green and open space, more than the roughly 27% on residential lots today.</p>
+        <p><b>How fast.</b> Eligible doesn't mean rebuilt. Most owners won't sell, and development is infrequent. The timeline assumes building starts in 2030, once the proposal passes and builders get going, and that each eligible lot has a 0.5% chance of being rebuilt in any given year. Change the rate to compare a slow and a fast market.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="res" id="res" hidden>
+  <header class="top">
+    <button class="back" id="back">← Another address</button>
+    <h1 id="rtitle">–</h1>
+    <p class="lede" id="rlede"></p>
+    <div class="mine" id="mine"></div>
+  </header>
+
+  <div class="sec">
+    <h2>Your block from above</h2>
+    <p class="muted" id="mapsub">Your lot has the star. Green- and blue-colored lots could be rebuilt under the proposal. Tap any lot to see why.</p>
+    <div class="two">
+      <div>
+        <div class="map"><canvas id="mc" aria-label="Map of lots around your address"></canvas><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div>
+        <div class="legend"><span><i class="kh"></i>Your lot</span><span><i class="k6"></i>Up to 6 stories</span><span><i class="k4"></i>Up to 4 stories</span><span><svg width="22" height="12" aria-hidden="true" style="vertical-align:-1px;margin-right:6px"><line x1="1" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>400 ft from you</span></div>
+      </div>
+      <div>
+        <div class="card" id="card"></div>
+        <div class="list" id="list" aria-label="Lots near you that could be rebuilt"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2 id="h3d">Your home, with the lots around it rebuilt over time</h2>
+    <p class="muted" id="sub3d">Your home is the yellow building. Every eligible lot in the view, about 1,000 ft around you, rebuilds on the same timeline as the overview. Your own lot is left as it is.</p>
+    <div class="two">
+      <div class="stage" id="nstage" style="margin-top:12px">
+        <canvas id="nc" aria-label="3D model of your home and the lots around it"></canvas>
+        <div class="status" id="nstatus" hidden></div>
+      </div>
+      <div>
+        <div class="tl">
+          <div class="tlrow">
+            <button class="play" id="play2" aria-label="Play"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playico2" d="M3 1.5v13l11-6.5z"/></svg></button>
+            <div class="yr"><b id="yr2">2040</b><span id="yrs2"></span></div>
+          </div>
+          <input type="range" id="ys2" min="2026" max="2080" step="any" value="2040" aria-label="Year">
+          <label class="rate" style="margin-top:6px">Share of eligible lots rebuilt each year <select class="ratesel" aria-label="Share of eligible lots rebuilt each year"><option value="0.0025">0.25%</option><option value="0.005" selected>0.5%</option><option value="0.01">1%</option><option value="0.02">2%</option></select></label>
+          <p class="small" id="pcts" style="margin-top:8px"></p>
+        </div>
+        <p class="small" style="margin-top:10px">Drag to turn around your home, pinch or scroll to zoom. Which lots rebuild, and when, is up to their owners; the timeline picks them at random at the rate you set.</p>
+        <div class="legend"><span><i class="kh"></i>Your home</span><span><i class="k6" style="background:var(--nb)"></i>New, up to 6 stories</span><span><i class="k4" style="background:var(--nb4)"></i>New, up to 4 stories</span><span><i class="k4" style="background:var(--eb);outline:1px solid var(--lotline)"></i>Existing</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:14px}
+.qa div{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:12px 14px}
+.qa h3{font-size:17px;margin-bottom:6px}
+.qa p{font-size:15px}
+.cta a+a{margin-left:10px;background:var(--panel);color:var(--ink)}
+</style>
+<section class="sec" id="concerns">
+  <h2>Common worries, and what the proposal does about them</h2>
+  <p class="muted">Answers drawn from Somerville YIMBY's explainer on the overlay.</p>
+  <div class="qa">
+    <div><h3>Will tenants be pushed out?</h3><p>Somerville already loses hundreds of households a year to rising rents, and standing still makes that worse. Under the overlay, builders pay four months' rent into a city fund for displaced tenants, an estimated $15,000 per household. A two-year look-back on tenancy discourages clearing a building early to dodge the payment, and permits must be filed together to close loopholes. The trade is a small increase in demolitions for hundreds of permanently affordable homes.</p></div>
+    <div><h3>Won't new buildings just be luxury units?</h3><p>Every larger building sets aside 20% of its homes at controlled prices. The market-rate homes help too: research from Denver found new homes tend to sell near existing prices and pull them down, most of all at the low end. When newcomers have new homes to buy, they stop outbidding current residents for the old ones.</p></div>
+    <div><h3>Will my block change overnight?</h3><p>No. Development is infrequent, about one or two projects per street each decade. At 0.5% of eligible lots a year, about one in twenty rebuilds in the first decade. Use the timeline above to see how slowly an area fills in.</p></div>
+    <div><h3>Where will everyone park?</h3><p>New buildings don't have to include parking, and their residents can't get on-street parking permits. Fewer cars per new home means less traffic and more open spaces on the street for the people who already have permits.</p></div>
+    <div><h3>Will it look out of place?</h3><p>The proposal's own example buildings run three to five stories, and what actually gets built is likely to be slimmer than the maximums shown here. Each lot keeps setbacks on every side and at least 35% green and open space.</p></div>
+    <div><h3>Can the sewers handle it?</h3><p>More homes do add sewer load. But the green space rule means more permeable ground on rebuilt lots, which cuts the stormwater that causes combined sewer overflows.</p></div>
+    <div><h3>What happens if we do nothing?</h3><p>Today these lots mostly see down-conversions, renovations, and "3+1" triple-deckers or backyard cottages. Those add few homes and push prices up. Assembly Row added jobs faster than homes, and the city counts itself about 10,000 homes short.</p></div>
+    <div><h3>Shouldn't other towns do their part?</h3><p>Yes, and that's not a reason for Somerville to wait. Support housing near transit here, and ask your state legislators to push for it everywhere else.</p></div>
+  </div>
+</section>
+
+<section class="cta">
+  <h2>Tell the City Council you support more homes near transit</h2>
+  <p>The overlay was submitted in October 2026. The Land Use Committee's public hearing is December 3, 2026, and the full City Council is expected to take it up in early 2027, possibly with amendments. Read the proposal, then let your councilors know where you stand.</p>
+  <a href="https://somervilleyimby.org/resources/public-comment-toolkit/" target="_blank" rel="noopener">Submit a Public Comment to Support The Overlay</a><a href="https://somervillema.legistar.com/View.ashx?M=F&amp;ID=16085787&amp;GUID=F4BAD32A-D5B1-47B7-91C1-97A2DF11EC3E" target="_blank" rel="noopener">Read the proposed amendment</a><a href="https://somervilleyimby.org/what-is-the-upzoning-overlay-proposal/" target="_blank" rel="noopener">Somerville YIMBY's explainer</a>
+</section>
+
+<section class="notes">
+  <div><h3>How the timeline works</h3><p>Building is assumed to start in 2030, allowing time for the proposal to pass and for construction to get rolling. From then on, each eligible lot has a 0.5% chance of being rebuilt in any given year, chosen at random and independently of its neighbors. That works out to about one or two new buildings per street each decade, in line with Somerville YIMBY's estimate. Each project is shown taking about 18 months from demolition to a finished building. The random draws are fixed, so the same lots rebuild in the same order every time; only the speed changes with the rate. This is a scenario to show the pace of change, not a prediction for any lot.</p></div>
+  <div><h3>Where the visualization data comes from</h3><p>We rebuilt the 3D views from public data: MassGIS standardized tax parcels and assessor records for Somerville (FY2025), the City of Somerville's zoning districts, MassGIS building outlines, MBTA station entrances, and OpenStreetMap streets and paths. A lot is in the overlay if any part of it is within a ½-mile walk of a station entrance (§8.5.3.b). Lot frontage is the length of lot line along a street, and width is measured parallel to the street at 70 ft and 80 ft deep (§2.4.2); for corner lots we use whichever street side qualifies best. Lots within 1.5 ft of a size cutoff are marked approximate, since parcel maps can be off by a foot or so. We can't see driveways, so the wider minimums for lots with front driveway access (39 ft and 48 ft) aren't applied. Existing buildings are roof outlines raised to the city's recorded story count for the main building on each lot; roof shapes are a guess. All buildings use 10 ft stories, so a new 4-story building stands about 40 ft and a 6-story about 60 ft. New homes per lot are the number of stories times the lot area times 65% coverage, divided by 875 sq ft per home; multi-plexes are held to 4 to 16 homes (Table 8.5.4). This is an independent explainer, not a City of Somerville site. Walking paths © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL. Source data and build scripts: <a href="https://github.com/somervilleyimby" target="_blank" rel="noopener">github.com/somervilleyimby</a>.</p></div>
+  <div><h3>What "maximum allowed" means</h3><p>Each new building is the largest simple footprint that fits the proposal's minimum setbacks (10 ft front and rear, 5 ft sides), 65% lot coverage, and the size limits for its type: a multi-plex 26 to 50 ft wide and 40 to 64 ft deep, an apartment building a 7,000 sq ft floor plate (Table 8.5.4). Public and tax-exempt land is left as it is.</p></div>
+</section>
+</div>
+
+<div hidden id="pal"><span data-k="nb" style="color:var(--nb)"></span><span data-k="nb4" style="color:var(--nb4)"></span><span data-k="eb" style="color:var(--eb)"></span><span data-k="cb" style="color:var(--cb)"></span><span data-k="street" style="color:var(--street)"></span><span data-k="lot" style="color:var(--lot)"></span><span data-k="lotdim" style="color:var(--lotdim)"></span><span data-k="lotline" style="color:var(--lotline)"></span><span data-k="a" style="color:var(--a)"></span><span data-k="b" style="color:var(--b)"></span><span data-k="ink" style="color:var(--ink)"></span><span data-k="roof" style="color:var(--roof)"></span><span data-k="cbroof" style="color:var(--cbroof)"></span><span data-k="street3d" style="color:var(--street3d)"></span><span data-k="panel" style="color:var(--panel)"></span><span data-k="home" style="color:var(--home)"></span><span data-k="chk" style="color:var(--chk)"></span><span data-k="bg" style="color:var(--bg)"></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const ft1 = n => (Math.round(n * 10) / 10).toLocaleString('en-US', {maximumFractionDigits: 1});
+const FT = 0.3048, NEAR_M = 400 * FT, CTX_M = 300;
+const NUDGE = false;   // no outline-shift file in this rebuild
+const HEIGHTS = false; // no lidar height file in this rebuild
+const LIDAR = true, LIFT = 10 * FT;
+const STORY = {g6: 10, u6: 10, g4: 10, u4: 10};   // ft per story, new buildings
+let HGT = null;
+const STN = ['Davis', 'Porter', 'Ball Square'];
+const titleCase = s => s.toLowerCase().replace(/\b([a-z])/g, m => m.toUpperCase()).replace(/\b(\d+)([A-Z])\b/g, (m, a, b) => a + b);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let pal = {}, LOTS = [], META = null, BLD = [];
+function readPal() { for (const s of document.querySelectorAll('#pal span')) pal[s.dataset.k] = getComputedStyle(s).color; }
+readPal();
+
+/* ---------- timeline model ---------- */
+const Y0 = 2030, YMIN = 2026, YMAX = 2080, BUILD = 1.5, DEMO = 0.3, SPEED = 2.5;   // years; SPEED = years per second of playback
+let RATE = 0.005;   // chance each eligible lot is rebuilt in a given year
+const U = {uYear: {value: YMIN}, uRate: {value: RATE}};
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const startYear = (L, r = RATE) => Y0 + L.cum / r;
+const doneBy = (L, y, r = RATE) => startYear(L, r) + BUILD <= y;
+function schedule() {   // L.cum: an Exp(1) draw per lot; with a yearly chance r, the lot starts at Y0 + cum / r
+  for (const L of LOTS) if (L.e && L.pl) L.cum = -Math.log(1 - 0.999 * rnd(L.i * 7.31 + 3.7));
+}
+// shader patch: kind 0 = new building rises, 1 = old building comes down, 2 = lot tint appears
+function timed(mat, kind) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uYear = U.uYear; sh.uniforms.uRate = U.uRate;
+    const body = kind === 0
+      ? `float k = clamp((uYear - yb - ${DEMO.toFixed(2)}) / ${(BUILD - DEMO).toFixed(2)}, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k); if (k <= 0.0) transformed = vec3(0.0); else transformed.y *= k;`
+      : kind === 1
+      ? `float k = clamp((uYear - yb) / ${DEMO.toFixed(2)}, 0.0, 1.0); if (k >= 1.0) transformed = vec3(0.0); else transformed.y *= 1.0 - k;`
+      : `if (uYear < yb) transformed = vec3(0.0);`;
+    sh.vertexShader = 'attribute float aCum;\nuniform float uYear;\nuniform float uRate;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nfloat yb = ${Y0.toFixed(1)} + aCum / uRate;\n${body}`);
+  };
+  mat.customProgramCacheKey = () => 'timed' + kind;
+  return mat;
+}
+function tgeo(pos, cum) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aCum', new THREE.Float32BufferAttribute(cum, 1)); return g; }
+function tmesh(pos, cum, color, kind, opts = {}) {
+  const g = tgeo(pos, cum); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, timed(new THREE.MeshLambertMaterial({color: new THREE.Color(color), side: THREE.DoubleSide, transparent: !!opts.op, opacity: opts.op || 1}), kind));
+  m.castShadow = opts.cast !== false; m.receiveShadow = true;
+  if (m.castShadow) m.customDepthMaterial = timed(new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking}), kind);
+  return m;
+}
+const tlines = (pos, cum, color, op, kind) => new THREE.LineSegments(tgeo(pos, cum), timed(new THREE.LineBasicMaterial({color: new THREE.Color(color), transparent: true, opacity: op}), kind));
+function edgePos(pos) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const e = new THREE.EdgesGeometry(g, 25), a = e.attributes.position.array; g.dispose(); e.dispose(); return a; }
+function pushT(arr, carr, pos, cum) { for (let i = 0; i < pos.length; i++) arr.push(pos[i]); for (let i = 0, n = pos.length / 3; i < n; i++) carr.push(cum); }
+
+/* ---------- data ---------- */
+async function getJSON(url, onBytes) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  if (!r.body || !r.body.getReader) return r.json();
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(n); }
+  const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  return JSON.parse(new TextDecoder().decode(all));
+}
+function decodeLot(L) {
+  let A = 0, Cx = 0, Cy = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  L.rings = L.g.map(r => { const out = []; let x = 0, y = 0; for (let k = 0; k < r.length; k += 2) { x += r[k]; y += r[k + 1]; out.push([x / 10, y / 10]); } return out; });
+  for (const r of L.rings) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], c = p[0] * q[1] - q[0] * p[1]; A += c; Cx += (p[0] + q[0]) * c; Cy += (p[1] + q[1]) * c; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  L.cx = Math.abs(A) > 1e-6 ? Cx / (3 * A) : (x0 + x1) / 2; L.cy = Math.abs(A) > 1e-6 ? Cy / (3 * A) : (y0 + y1) / 2; L.bb = [x0, y0, x1, y1];
+  delete L.g;
+  L.edge = L.e && L.d > 0.4;
+  L.pend = L.e ? (L.p || (L.edge ? 3 : 0)) : 0;
+  L.tier = L.e ? (L.t === 1 ? 'A' : 'B') : null;
+}
+const units = L => { const n = Math.floor((L.pl ? L.pl.s : L.t === 1 ? 6 : 4) * (L.la || 0) * 0.65 / 875); return L.t === 1 ? Math.max(1, n) : Math.min(16, Math.max(4, n)); };
+const gain = L => units(L) - (L.hm || 0);
+
+/* ---------- address search ---------- */
+const SUF = {STREET: 'ST', AVENUE: 'AVE', AV: 'AVE', ROAD: 'RD', PLACE: 'PL', TERRACE: 'TERR', TER: 'TERR', COURT: 'CT', PARK: 'PK', PARKWAY: 'PKWY', SQUARE: 'SQ', CIRCLE: 'CIR', DRIVE: 'DR', HIGHWAY: 'HWY', BOULEVARD: 'BLVD', MT: 'MOUNT', LANE: 'LN'};
+const normStreet = s => s.toUpperCase().replace(/\(.*?\)/g, ' ').replace(/#\s*\S+/g, ' ').replace(/\b(UNIT|APT|APARTMENT|FL|FLOOR)\s*\S+/g, ' ').replace(/[^A-Z0-9 ]/g, ' ').replace(/\b(SOMERVILLE|MA|MASS|MASSACHUSETTS|USA|0214\d)\b/g, ' ').split(/\s+/).filter(Boolean).map(w => SUF[w] || w).join(' ');
+function parseAddr(s) {
+  const m = /^\s*(\d+)\s*[A-Z]?(?:\s*-\s*(\d+)\s*[A-Z]?)?\s+(.+)$/i.exec(s.replace(/,/g, ' '));
+  return m ? {n1: +m[1], n2: m[2] ? +m[2] : +m[1], st: normStreet(m[3])} : {n1: null, st: normStreet(s)};
+}
+const slug = L => L.a.toLowerCase().replace(/\(.*?\)/g, '').replace(/#\s*\S+/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let IDX = null;
+function buildIndex() {
+  IDX = {byStreet: new Map(), bySlug: new Map(), all: []};
+  for (const L of LOTS) {
+    if (!L.a) continue;
+    const p = parseAddr(L.a); if (!p.n1 || !p.st) continue;
+    L.ad = p; L.key = `${p.n1} ${p.st}`;
+    if (!IDX.byStreet.has(p.st)) IDX.byStreet.set(p.st, []);
+    IDX.byStreet.get(p.st).push(L);
+    const sl = slug(L); if (!IDX.bySlug.has(sl)) IDX.bySlug.set(sl, L);
+    IDX.all.push(L);
+  }
+}
+function streetsFor(st) {
+  if (IDX.byStreet.has(st)) return [st];
+  const ks = [...IDX.byStreet.keys()];
+  const pre = ks.filter(k => k.startsWith(st + ' ') || k === st);
+  return pre.length ? pre : ks.filter(k => k.split(' ')[0] === st.split(' ')[0] && st.split(' ')[0].length > 3);
+}
+function lookup(text) {
+  const p = parseAddr(text);
+  if (!p.st) return {err: 'Type a street address, like 55 Liberty Ave.'};
+  if (!p.n1) return {err: 'Add a house number, like 55 Liberty Ave.'};
+  const sts = streetsFor(p.st);
+  if (!sts.length) return {err: `We couldn't find a street called "${titleCase(p.st)}" in Somerville's parcel records. Check the spelling?`};
+  const lots = sts.flatMap(s => IDX.byStreet.get(s));
+  const hit = lots.find(L => p.n1 >= L.ad.n1 && p.n1 <= L.ad.n2);
+  if (hit) return {L: hit};
+  const same = lots.filter(L => L.ad.n1 % 2 === p.n1 % 2).sort((a, b) => Math.abs(a.ad.n1 - p.n1) - Math.abs(b.ad.n1 - p.n1))[0];
+  if (same && Math.abs(same.ad.n1 - p.n1) <= 12) return {L: same, near: true};
+  return {err: `We couldn't find ${p.n1} ${titleCase(sts[0])} in the parcel records. Try a nearby number?`};
+}
+let sugSel = -1, sugs = [];
+function suggest() {
+  const t = $('q').value.trim(); $('qerr').textContent = '';
+  if (!IDX || t.length < 2) { $('sug').innerHTML = ''; sugs = []; return; }
+  const p = parseAddr(t), q = p.n1 ? `${p.n1} ${p.st}` : p.st;
+  sugs = IDX.all.filter(L => p.n1 ? (L.key.startsWith(q) || (p.n1 >= L.ad.n1 && p.n1 <= L.ad.n2 && L.ad.st.startsWith(p.st))) : L.ad.st.startsWith(q)).sort((a, b) => a.ad.st.localeCompare(b.ad.st) || a.ad.n1 - b.ad.n1).slice(0, 6);
+  sugSel = -1;
+  $('sug').innerHTML = sugs.map((L, i) => `<li><button type="button" role="option" aria-selected="false" data-i="${i}">${esc(titleCase(L.a.replace(/\s*\(.*?\)/, '')))}</button></li>`).join('');
+}
+$('q').addEventListener('input', suggest);
+$('q').addEventListener('keydown', e => {
+  if (!sugs.length || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  e.preventDefault(); sugSel = (sugSel + (e.key === 'ArrowDown' ? 1 : -1) + sugs.length) % sugs.length;
+  for (const b of document.querySelectorAll('#sug button')) b.setAttribute('aria-selected', +b.dataset.i === sugSel);
+});
+$('sug').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(sugs[+b.dataset.i]); });
+$('find').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!IDX) { $('qerr').textContent = 'Still loading the parcel map. One moment…'; return; }
+  if (sugSel >= 0 && sugs[sugSel]) return go(sugs[sugSel]);
+  const r = lookup($('q').value);
+  if (r.err) { $('qerr').textContent = r.err; return; }
+  go(r.L, r.near ? $('q').value.trim() : null);
+});
+function go(L, asked) { $('sug').innerHTML = ''; sugs = []; const s = slug(L); if (location.hash !== '#' + s) { NOTE = asked; history.pushState(null, '', '#' + s); } else NOTE = asked; route(); }
+let NOTE = null;
+$('back').addEventListener('click', () => { history.pushState(null, '', location.pathname + location.search); route(); });
+addEventListener('hashchange', route); addEventListener('popstate', route);
+function route() {
+  if (!IDX) return;
+  const L = IDX.bySlug.get(location.hash.slice(1));
+  if (L && L === HOME && !$('res').hidden) return;
+  if (L) { stopPlay(); showResults(L, NOTE); NOTE = null; } else { stopPlay2(); $('res').hidden = true; $('home').hidden = false; hero.on(true); nb.on(false); }
+}
+
+/* ---------- 3D helpers (from the lot finder) ---------- */
+const ringArea = r => { let a = 0; for (let i = 0, n = r.length; i < n; i++) { const p = r[i], q = r[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+const unclose = r => (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) ? r.slice(0, -1) : r;
+const ccw = r => ringArea(r) >= 0 ? r : r.slice().reverse();
+function prism(pos, ring0, zb, top, skip0, roofPos) {
+  let ring = ring0, skip = skip0;
+  if (ringArea(ring0) < 0) { const n = ring0.length; ring = ring0.slice().reverse(); skip = skip0 ? ring.map((_, i) => skip0[(2 * n - 2 - i) % n]) : null; }
+  const tf = typeof top === 'function' ? top : () => top, n = ring.length;
+  for (let i = 0; i < n; i++) { if (skip && skip[i]) continue; const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % n], ta = tf(ax, ay), tb = tf(bx, by); pos.push(ax, zb, -ay, bx, zb, -by, bx, tb, -by, ax, zb, -ay, bx, tb, -by, ax, ta, -ay); }
+  const tris = THREE.ShapeUtils.triangulateShape(ring.map(([x, y]) => new THREE.Vector2(x, y)), []), rp = roofPos || pos;
+  for (const t of tris) for (const k of t) { const [x, y] = ring[k]; rp.push(x, tf(x, y), -y); }
+}
+function flat(pos, ring0, z) { const ring = ccw(ring0), tris = THREE.ShapeUtils.triangulateShape(ring.map(([x, y]) => new THREE.Vector2(x, y)), []); for (const t of tris) for (const k of t) { const [x, y] = ring[k]; pos.push(x, z, -y); } }
+function extents(ring, a) { const c = Math.cos(a), s = Math.sin(a); let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; for (const [x, y] of ring) { const u = x * c + y * s, v = -x * s + y * c; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } return {a, c, s, u0, u1, v0, v1, area: (u1 - u0) * (v1 - v0)}; }
+function gable(pos, ring, eave, rise, roofPos) {
+  let best = null;
+  for (let i = 0; i < ring.length; i++) { const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length]; const e = extents(ring, Math.atan2(by - ay, bx - ax)); if (!best || e.area < best.area) best = e; }
+  if (best.u1 - best.u0 < best.v1 - best.v0) best = extents(ring, best.a + Math.PI / 2);
+  const {c, s, u0, u1, v0, v1} = best, vm = (v0 + v1) / 2, w = (v1 - v0) / 2;
+  const toUV = ([x, y]) => [x * c + y * s, -x * s + y * c], toXY = ([u, v]) => [u * c - v * s, u * s + v * c];
+  const h = (x, y) => eave + rise * Math.max(0, 1 - Math.abs(-x * s + y * c - vm) / w);
+  for (const [va, vb] of [[v0 - 1, vm], [vm, v1 + 1]]) {
+    const rect = [[u0 - 1, va], [u1 + 1, va], [u1 + 1, vb], [u0 - 1, vb]];
+    for (const piece of polygonClipping.intersection([ring.map(toUV)], [rect])) { const r = unclose(piece[0]); if (r.length < 3) continue; const skip = r.map((p, i) => Math.abs(p[1] - vm) < 1e-3 && Math.abs(r[(i + 1) % r.length][1] - vm) < 1e-3); prism(pos, r.map(toXY), 0, h, skip, roofPos); }
+  }
+}
+function bldGeo(b, c, pitched) {
+  const ring = b.pts.map(([x, y]) => [x - c[0], y - c[1]]), pos = [], roof = [];
+  const s = b.st > 0 ? b.st : 1, fl = Math.max(1, Math.floor(s + 1e-6)), frac = s - fl;
+  const gab = frac >= 0.25 && Math.abs(ringArea(ring)) * 10.7639 < 4000 && ring.length >= 4, rise = (6 + 10 * frac) * FT;
+  let eave = fl * 10 * FT + ((Math.abs(b.cx * 1000 + b.cy * 7) | 0) % 9 + 1) * 0.006;
+  const lh = HGT ? HGT[b.i] / 10 : 0;
+  if (lh > 0) eave = Math.max(2.5, eave + Math.max(-LIFT, Math.min(LIFT, lh - (eave + (gab ? rise : 0)))));
+  try { if (pitched && gab) gable(pos, ring, eave, rise, roof); else prism(pos, ring, 0, eave, null, roof); }
+  catch (e) { pos.length = 0; roof.length = 0; prism(pos, ring, 0, eave, null, roof); }
+  return {w: pos, r: roof};
+}
+function newGeo(L, c) {
+  const A = L.t === 1, pos = [], H = ((A ? STORY.g6 : STORY.g4) + (L.pl.s - 1) * (A ? STORY.u6 : STORY.u4)) * FT;
+  for (const r of L.pl.f) prism(pos, r.map(([x, y]) => [x - c[0], y - c[1]]), 0, H);
+  return pos;
+}
+const lotRing = (L, k, c) => L.rings[k].map(([x, y]) => [x - c[0], y - c[1]]);
+function mesh(pos, color, opts = {}) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({color: new THREE.Color(color), side: THREE.DoubleSide, transparent: !!opts.op, opacity: opts.op || 1}));
+  m.castShadow = opts.cast !== false; m.receiveShadow = true; return m;
+}
+const edgesOf = (m, color, op) => new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), new THREE.LineBasicMaterial({color: new THREE.Color(color), transparent: true, opacity: op}));
+function lineLoops(rings, color, y, op = 1) {
+  const pos = []; for (const r of rings) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; pos.push(a[0], y, -a[1], b[0], y, -b[1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({color: new THREE.Color(color), transparent: op < 1, opacity: op}));
+}
+const flatLayer = (o, order) => { o.renderOrder = order; o.material.depthWrite = false; return o; };
+function faintLines(v, rings, near, far, lo, ink = 0) {
+  const obj = flatLayer(lineLoops(rings, pal.lotline, 0.04), -3.5); v.root.add(obj);
+  v.faint = {obj, near, far, lo, c0: new THREE.Color(pal.lot), c1: new THREE.Color(pal.lotline).lerp(new THREE.Color(pal.ink), ink)};
+}
+function clearGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.customDepthMaterial) o.customDepthMaterial.dispose(); }); g.clear(); }
+function makeView(canvas, opts) {
+  const T = THREE, r = new T.WebGLRenderer({canvas, antialias: true, logarithmicDepthBuffer: true});
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, 1, 20000), ctl = new T.OrbitControls(cam, canvas);
+  ctl.enableDamping = true; ctl.enablePan = false; ctl.maxPolarAngle = Math.PI * 0.46; ctl.minDistance = opts.min; ctl.maxDistance = opts.max;
+  const hemi = new T.HemisphereLight(0xffffff, 0x9a988f, 0.55), sun = new T.DirectionalLight(0xffffff, 0.75);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006;
+  scene.add(hemi, new T.AmbientLight(0xffffff, 0.28), sun, sun.target);
+  const v = {r, scene, cam, ctl, sun, raf: 0, live: false, anim: null, root: new T.Group()}; scene.add(v.root);
+  const ro = new ResizeObserver(() => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }); ro.observe(canvas);
+  v.setSun = R => {
+    sun.position.set(-0.45, 0.62, 0.64).normalize().multiplyScalar(R * 2.5); sun.target.position.set(0, 0, 0);
+    const sc = sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = R * 6; sc.updateProjectionMatrix();
+    sun.shadow.normalBias = Math.max(0.15, 2.6 * R / 2048);
+  };
+  const loop = () => { if (!v.live) return; v.raf = requestAnimationFrame(loop); if (v.anim) v.anim(); ctl.update();
+    if (v.faint) { const f = v.faint, d = cam.position.distanceTo(ctl.target), o = Math.max(f.lo, 0.9 * Math.min(1, (f.far - d) / (f.far - f.near))); f.obj.material.color.copy(f.c0).lerp(f.c1, o); }
+    r.render(scene, cam); };
+  v.on = on => { if (on === v.live) return; v.live = on; cancelAnimationFrame(v.raf); if (on) loop(); };
+  return v;
+}
+
+/* ---------- hero: one station area, today / over time / everything allowed ---------- */
+const hero = {v: null, st: 0, mode: 1, sched: [], cum: null, hp: null, on(x) { if (this.v) this.v.on(x); }};
+let YEAR = YMIN, playing = false, praf = 0;
+function buildHero() {
+  stopPlay();
+  const v = hero.v, s = META.stations.pts[hero.st], c = [s[0] / 10, s[1] / 10], R = 0.5 * 1609.344, RC = R + 120;
+  clearGroup(v.root); v.scene.background = new THREE.Color(pal.street);
+  const lots = LOTS.filter(L => Math.hypot(L.cx - c[0], L.cy - c[1]) < RC);
+  const lp = [];
+  for (const L of lots) for (let k = 0; k < L.rings.length; k++) { try { flat(lp, lotRing(L, k, c), 0.03); } catch (e) {} }
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(RC * 8, RC * 8).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({color: new THREE.Color(pal.street3d)}));
+  ground.receiveShadow = true; v.root.add(flatLayer(ground, -5), flatLayer(mesh(lp, pal.lot, {cast: false}), -4));
+  faintLines(v, lots.flatMap(L => L.rings.map((r, k) => lotRing(L, k, c))), 500, 1700, 0.8, 0.35);
+  const keep = [], keepR = [];
+  const T = {ow: [], owC: [], or: [], orC: [], oe: [], oeC: [], n6: [], n6C: [], n4: [], n4C: [], ne: [], neC: [], tA: [], tAC: [], tB: [], tBC: []};
+  for (const B of BLD) {
+    if (Math.hypot(B.cx - c[0], B.cy - c[1]) > RC) continue;
+    const L = B.lot >= 0 ? LOTS[B.lot] : null, g = bldGeo(B, c, false), conv = L && L.e && L.pl;
+    if (conv) { pushT(T.ow, T.owC, g.w, L.cum); pushT(T.or, T.orC, g.r, L.cum); pushT(T.oe, T.oeC, edgePos(g.w), L.cum); }
+    else { for (const x of g.w) keep.push(x); for (const x of g.r) keepR.push(x); }
+  }
+  const sched = [];
+  for (const L of lots) {
+    if (!(L.e && L.pl)) continue;
+    const p = newGeo(L, c), A = L.t === 1;
+    pushT(A ? T.n6 : T.n4, A ? T.n6C : T.n4C, p, L.cum); pushT(T.ne, T.neC, edgePos(p), L.cum);
+    for (let k = 0; k < L.rings.length; k++) { try { const t = []; flat(t, lotRing(L, k, c), 0.05); pushT(A ? T.tA : T.tB, A ? T.tAC : T.tBC, t, L.cum); } catch (e) {} }
+    sched.push(L);
+  }
+  if (keep.length) { const m = mesh(keep, pal.cb); v.root.add(m, edgesOf(m, pal.lotline, 0.5)); }
+  if (keepR.length) v.root.add(mesh(keepR, pal.cbroof));
+  if (T.ow.length) v.root.add(tmesh(T.ow, T.owC, pal.eb, 1), tlines(T.oe, T.oeC, pal.lotline, 0.5, 1));
+  if (T.or.length) v.root.add(tmesh(T.or, T.orC, pal.roof, 1));
+  if (T.n6.length) v.root.add(tmesh(T.n6, T.n6C, pal.nb, 0));
+  if (T.n4.length) v.root.add(tmesh(T.n4, T.n4C, pal.nb4, 0));
+  if (T.ne.length) v.root.add(tlines(T.ne, T.neC, pal.ink, 0.25, 0));
+  if (T.tA.length) v.root.add(flatLayer(tmesh(T.tA, T.tAC, pal.a, 2, {cast: false, op: 0.35}), -3));
+  if (T.tB.length) v.root.add(flatLayer(tmesh(T.tB, T.tBC, pal.b, 2, {cast: false, op: 0.35}), -3));
+  sched.sort((a, b) => a.cum - b.cum);
+  hero.sched = sched; hero.cum = Float64Array.from(sched, L => L.cum);
+  hero.hp = new Float64Array(sched.length + 1); sched.forEach((L, i) => { hero.hp[i + 1] = hero.hp[i] + gain(L); });
+  hero.a = sched.filter(L => L.t === 1).length; hero.b = sched.length - hero.a;
+  v.setSun(RC);
+  const d = R * 1.55; v.cam.position.set(-d * 0.5, d * 0.62, d * 0.68); v.ctl.target.set(0, 0, 0); v.ctl.update();
+  drawTL();
+  setMode(hero.mode, true);
+}
+function doneCount(y) {   // lots in the hero area finished by year y at the current rate
+  const lim = (y - BUILD - Y0) * RATE, a = hero.cum; if (!a || lim <= 0) return 0;
+  let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= lim) lo = m + 1; else hi = m; } return lo;
+}
+function tween(from, to, rate, ms) {
+  U.uRate.value = rate;
+  if (!ms) { U.uYear.value = to; hero.v.anim = null; return; }
+  const t0 = performance.now();
+  hero.v.anim = () => { let k = Math.min(1, (performance.now() - t0) / ms); k = k * k * (3 - 2 * k); U.uYear.value = from + (to - from) * k; if (k >= 1) hero.v.anim = null; };
+}
+const ALL = Y0 + BUILD + 0.5;   // with a huge rate, every lot starts in Y0 and is done by this year
+function setMode(m, instant, noplay) {
+  const prev = hero.mode; hero.mode = m; stopPlay();
+  for (const b of document.querySelectorAll('#hmode button')) b.setAttribute('aria-pressed', +b.dataset.m === m);
+  if (!hero.v) return;
+  const ms = instant || reduced ? 0 : 900;
+  if (m === 2) tween(YMIN + 0.5, ALL, 1e6, ms);
+  else if (m === 0) { if (prev === 2) tween(ALL, YMIN, 1e6, ms); else tween(U.uYear.value, YMIN, RATE, ms); }
+  else {
+    hero.v.anim = null; U.uRate.value = RATE;
+    if (noplay) setYear(YEAR);
+    else if (reduced) setYear(YEAR > YMIN ? YEAR : 2050);
+    else { setYear(YMIN); play(); }
+  }
+  updateCap();
+}
+function setYear(y) {
+  YEAR = Math.min(YMAX, Math.max(YMIN, y));
+  if (hero.mode === 1) { U.uRate.value = RATE; U.uYear.value = YEAR; }
+  $('ys').value = YEAR; $('yr').textContent = Math.floor(YEAR);
+  $('yrs').textContent = YEAR < Y0 ? 'Before building starts (assumed 2030)' : `Year ${Math.floor(YEAR - Y0) + 1} of building`;
+  const ph = $('ph'); if (ph && hero.tlx) { const x = hero.tlx(YEAR); ph.setAttribute('x1', x); ph.setAttribute('x2', x); }
+  updateCap();
+}
+let capKey = '';
+function updateCap() {
+  if (!hero.sched) return;
+  const name = STN[hero.st], N = hero.sched.length, m = hero.mode, n = m === 1 ? doneCount(YEAR) : 0;
+  const key = m + '|' + hero.st + '|' + RATE + '|' + (m === 1 ? Math.floor(YEAR) + ':' + n : ''); if (key === capKey) return; capKey = key;
+  $('hcap').hidden = false;
+  $('hcap').innerHTML = m === 2
+    ? `<b>Everything allowed near ${esc(name)}:</b> <span class="n6">${fmt(hero.a)}</span> lots at 6 stories, <span class="n4">${fmt(hero.b)}</span> at 4, each built to the maximum.`
+    : m === 0 ? `<b>Today, ½ mile around ${esc(name)} station.</b> Tap "Over time" to watch it change year by year.`
+    : `<b>${Math.floor(YEAR)} near ${esc(name)}:</b> ${fmt(n)} of ${fmt(N)} eligible lots rebuilt (${N ? Math.round(n / N * 100) : 0}%), about ${fmt(Math.max(0, hero.hp[n]))} more homes than today. Each eligible lot has a ${+(RATE * 100).toFixed(2)}% chance of rebuilding each year.`;
+}
+function drawTL() {
+  const s = $('tlsvg'), W = s.clientWidth, H = s.clientHeight; if (!W || !H || !hero.cum) return;
+  const N = Math.max(1, hero.sched.length), pl = 8, pr = 8, pt = 22, pb = 20, x = y => pl + (y - YMIN) / (YMAX - YMIN) * (W - pl - pr), yv = n => H - pb - n / N * (H - pt - pb);
+  hero.tlx = x;
+  const pts = []; for (let y = YMIN; y <= YMAX + 1e-9; y += 0.25) pts.push([x(y), yv(doneCount(y))]);
+  const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const area = `M${x(YMIN)},${H - pb} L${line.split(' ').join(' L')} L${x(YMAX)},${H - pb}Z`;
+  const ticks = [2030, 2040, 2050, 2060, 2070].filter((t, i) => W > 420 || i % 2 === 0);
+  const nEnd = doneCount(YMAX);
+  s.innerHTML = `<line x1="${pl}" x2="${W - pr}" y1="${yv(N)}" y2="${yv(N)}" stroke="var(--muted)" stroke-dasharray="3 4" opacity=".6"/>
+    <text x="${pl}" y="${yv(N) - 6}">All ${fmt(N)} eligible lots</text>
+    <path d="${area}" fill="var(--a)" opacity=".16"/><polyline points="${line}" fill="none" stroke="var(--a)" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="${W - pr}" y="${Math.max(pt + 12, yv(nEnd) - 6)}" text-anchor="end">${fmt(nEnd)} by ${YMAX}</text>
+    <line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" stroke="var(--line)"/>
+    ${ticks.map(t => `<text x="${x(t)}" y="${H - 4}" text-anchor="middle">${t}</text>`).join('')}
+    <line id="ph" x1="${x(YEAR)}" x2="${x(YEAR)}" y1="${pt - 6}" y2="${H - pb}" stroke="var(--ink)" stroke-width="2"/>`;
+}
+const tlro = new ResizeObserver(drawTL); tlro.observe($('tlsvg'));
+const PLAY = 'M3 1.5v13l11-6.5z', PAUSE = 'M3 1.5h3.5v13H3zM9.5 1.5H13v13H9.5z';
+function play() {
+  if (YEAR >= YMAX - 0.01) setYear(YMIN);
+  if (hero.mode !== 1) setMode(1, true, true);
+  playing = true; $('playico').setAttribute('d', PAUSE); $('play').setAttribute('aria-label', 'Pause');
+  let last = performance.now();
+  const step = t => { if (!playing) return; const dt = Math.min(0.1, (t - last) / 1000); last = t; setYear(YEAR + dt * SPEED); if (YEAR >= YMAX) { stopPlay(); return; } praf = requestAnimationFrame(step); };
+  praf = requestAnimationFrame(step);
+}
+function stopPlay() { playing = false; cancelAnimationFrame(praf); $('playico').setAttribute('d', PLAY); $('play').setAttribute('aria-label', 'Play'); }
+$('play').onclick = () => playing ? stopPlay() : play();
+$('ys').addEventListener('input', () => { stopPlay(); if (hero.mode !== 1) setMode(1, true, true); setYear(+$('ys').value); });
+$('hmode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && hero.v) setMode(+b.dataset.m); });
+$('hst').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !hero.v) return; hero.st = +b.dataset.s; for (const x of document.querySelectorAll('#hst button')) x.setAttribute('aria-pressed', x === b); buildHero(); });
+for (const sel of document.querySelectorAll('.ratesel')) sel.addEventListener('change', () => {
+  RATE = +sel.value; for (const o of document.querySelectorAll('.ratesel')) o.value = sel.value;
+  if (hero.mode === 1) U.uRate.value = RATE;
+  capKey = ''; drawTL(); setYear(YEAR); if (nb.lots.length) setYear2(nb.year);
+});
+
+/* ---------- results ---------- */
+let HOME = null, NEARBY = [], SEL = null;
+const tierWord = L => L.t === 1 ? 'up to 6 stories' : 'up to 4 stories';
+function whyList(L) {
+  const out = [], sta = STN[L.nr], w = L.w, fr = L.ff ?? L.fr;
+  const fixed = L.m && L.m.s === 'c';
+  if (L.e) {
+    out.push(L.t === 1
+      ? `${ft1(w)} ft wide at 80 ft deep, with ${ft1(fr)} ft along the street: meets the 45 × 80 ft minimum for an apartment building (Table 8.5.4).`
+      : `${ft1(w)} ft wide at 70 ft deep, with ${ft1(fr)} ft along the street: meets the 36 × 70 ft minimum for a multi-plex (Table 8.5.4)${L.w6 >= 45 ? '; wide enough for 6 stories deeper in, but under 45 ft at the street' : ', but not the 45 × 80 ft needed for 6 stories'}.`);
+    if (fixed) out.push(`Width taken from the city's assessor map ${L.m.sh} (${ft1(L.m.df)} ft of recorded frontage), which corrects the parcel map.`);
+    out.push(`Zoned Neighborhood Residence, the district the overlay covers (§8.5.3.a)${L.zo ? `; the parcel record still lists ${L.zo}, a retired district` : ''}.`);
+    out.push(`About a ${L.d.toFixed(2)} mi walk from the nearest ${sta} station entrance, inside the ½-mile overlay (§8.5.3.b).`);
+    if (!L.pl) out.push('Once setbacks are applied, a building of this type may not fit, so the 3D view leaves it unchanged.');
+  } else {
+    if (L.pb) out.push('Public or tax-exempt land; this tool leaves it as it is.');
+    if (L.z !== 'NR') out.push(L.z ? `Zoned ${L.z}. The overlay only changes Neighborhood Residence lots (§8.5.3.a).` : 'No zoning district on record.');
+    if (L.d > 0.5) out.push(`${L.d.toFixed(2)} mi walk from the nearest station (${sta}), outside the ½-mile overlay.`);
+    if (!L.t && L.z === 'NR') out.push(L.st === 0 ? `It doesn't touch a street on the parcel map, and lot width is measured along the street (§2.4.2).` : `Too small: ${L.w ? ft1(L.w) + ' ft wide at 70 ft deep' : 'less than 70 ft deep'}, short of the 36 × 70 ft minimum for a multi-plex (Table 8.5.4).`);
+    if (!out.length) out.push('Not eligible under the proposal.');
+  }
+  return out;
+}
+function pendText(L) {
+  if (!L.pend) return '';
+  if (L.pend === 1) return `Approximate: within a few feet of a size cutoff; dimensions not yet confirmed against the city's assessor map.`;
+  if (L.pend === 2) return `Approximate: the assessor map couldn't confirm this lot's dimensions, so this uses the parcel map. ${L.m && L.m.n ? L.m.n : ''}`;
+  return `Approximate: near the edge of the ½-mile walking distance, which this tool estimates from OpenStreetMap streets and paths.`;
+}
+function renderCard(L) {
+  SEL = L;
+  const isHome = L === HOME, head = L.e ? `<small class="${L.t === 1 ? 'n6' : 'n4'}">${tierWord(L)}</small>` : '<small class="muted">No change</small>';
+  $('card').innerHTML = `<h3><span>${isHome ? '★ ' : ''}${esc(titleCase(L.a || 'Lot without an address'))}</span>${head}</h3>
+    <ul class="why">${whyList(L).map(t => `<li>${esc(t)}</li>`).join('')}</ul>${L.pend ? `<p class="pend">${esc(pendText(L))}</p>` : ''}
+    <p class="small" style="margin-top:8px">${L.h ? `Today: ${+L.h.toFixed(1)} stories` : ''}</p>`;
+  for (const b of document.querySelectorAll('.li')) b.setAttribute('aria-current', +b.dataset.i === L.i);
+  drawMap();
+}
+let LISTALL = false;
+function renderList() {
+  const L = HOME, show = LISTALL ? NEARBY : NEARBY.slice(0, 8);
+  $('list').innerHTML = show.map(x => `<button class="li" data-i="${x.i}"><b>${esc(titleCase(x.a || 'Lot without an address'))}</b><small>${Math.round(Math.hypot(x.cx - L.cx, x.cy - L.cy) / FT / 10) * 10} ft away</small><span class="s ${x.t === 1 ? 'n6' : 'n4'}">${x.t === 1 ? '6' : '4'} stories</span></button>`).join('') +
+    (NEARBY.length > show.length ? `<button class="btn ghost" id="more" style="margin-top:10px;width:100%">Show all ${NEARBY.length} lots within 400 ft</button>` : '');
+}
+function showResults(L, asked) {
+  HOME = L; $('home').hidden = true; $('res').hidden = false; hero.on(false); scrollTo(0, 0);
+  NEARBY = LOTS.filter(x => x !== L && x.e && Math.hypot(x.cx - L.cx, x.cy - L.cy) <= NEAR_M).sort((a, b) => Math.hypot(a.cx - L.cx, a.cy - L.cy) - Math.hypot(b.cx - L.cx, b.cy - L.cy));
+  const A = NEARBY.filter(x => x.t === 1).length, B = NEARBY.length - A;
+  $('rtitle').textContent = NEARBY.length
+    ? `${NEARBY.length} ${NEARBY.length === 1 ? 'lot' : 'lots'} within 400 ft of you could be rebuilt up to ${A ? 6 : 4} stories`
+    : 'The overlay wouldn\'t change the lots right around you';
+  $('rlede').innerHTML = (asked ? `We couldn't find "${esc(asked)}" exactly, so this is the closest lot on record, ${esc(titleCase(L.a))}. ` : `${esc(titleCase(L.a))}. `) +
+    (NEARBY.length ? `Within 400 ft of you, <span class="n6">${A}</span> ${A === 1 ? 'lot' : 'lots'} could go up to 6 stories and <span class="n4">${B}</span> up to 4 stories.`
+      : L.d > 0.5 ? `Your address is ${L.d.toFixed(2)} mi walk from the nearest station (${STN[L.nr]}), outside the ½-mile overlay, and no lots within 400 ft qualify.` : 'No lots within 400 ft meet the overlay\'s lot-size and zoning rules.');
+  $('mine').className = 'mine ' + (L.tier || '');
+  $('mine').innerHTML = `<p><b>Your lot: ${L.e ? `could also be rebuilt ${tierWord(L)}.` : 'no change under the proposal.'}</b> ${esc(whyList(L)[0])}</p>${L.pend ? `<p class="small">${esc(pendText(L))}</p>` : ''}`;
+  LISTALL = false; renderList();
+  if (!map.ready) initMap();
+  map.cx = L.cx; map.cy = L.cy; map.s = 0; fitMap(); renderCard(L);
+  $('h3d').textContent = NEARBY.length ? 'Your home, with the lots around it rebuilt over time' : 'Your home in 3D';
+  buildNear();
+}
+$('list').addEventListener('click', e => { if (e.target.id === 'more') { LISTALL = true; renderList(); return; } const b = e.target.closest('.li'); if (b) { const L = LOTS[+b.dataset.i]; map.cx = L.cx; map.cy = L.cy; renderCard(L); } });
+
+/* ---------- 2D map ---------- */
+const map = {ready: false, cx: 0, cy: 0, s: 1};
+const mc = $('mc'), mctx = mc.getContext('2d');
+function initMap() {
+  map.ready = true;
+  const mro = new ResizeObserver(drawMap); mro.observe(mc);
+  const ptrs = new Map(); let drag = null, pinch = null;
+  mc.addEventListener('pointerdown', e => { mc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.offsetX, y: e.offsetY}); if (ptrs.size === 1) drag = {x: e.offsetX, y: e.offsetY, moved: 0}; else { drag = null; const [p, q] = [...ptrs.values()]; pinch = {d: Math.hypot(p.x - q.x, p.y - q.y)}; } });
+  mc.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, {x: e.offsetX, y: e.offsetY});
+    if (drag && ptrs.size === 1) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.offsetX; drag.y = e.offsetY; map.cx -= dx / map.s; map.cy += dy / map.s; drawMap(); }
+    else if (pinch && ptrs.size === 2) { const [p, q] = [...ptrs.values()], d = Math.hypot(p.x - q.x, p.y - q.y); zoomAt((p.x + q.x) / 2, (p.y + q.y) / 2, d / pinch.d); pinch.d = d; }
+  });
+  const up = e => { if (drag && drag.moved < 6 && ptrs.size === 1) { const L = pickLot(e.offsetX, e.offsetY); if (L) renderCard(L); } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null; };
+  mc.addEventListener('pointerup', up); mc.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); drag = pinch = null; });
+  mc.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, {passive: false});
+  $('zin').onclick = () => zoomAt(mc.clientWidth / 2, mc.clientHeight / 2, 1.5);
+  $('zout').onclick = () => zoomAt(mc.clientWidth / 2, mc.clientHeight / 2, 1 / 1.5);
+}
+function fitMap() { const W = mc.clientWidth || 360, H = mc.clientHeight || 400; map.s = Math.min(W, H) / (NEAR_M * 2.5); drawMap(); }
+function zoomAt(x, y, f) { const W = mc.clientWidth, H = mc.clientHeight, wx = map.cx + (x - W / 2) / map.s, wy = map.cy - (y - H / 2) / map.s; map.s = Math.min(Math.max(map.s * f, 0.08), 12); map.cx = wx - (x - W / 2) / map.s; map.cy = wy + (y - H / 2) / map.s; drawMap(); }
+function pickLot(x, y) {
+  const W = mc.clientWidth, H = mc.clientHeight, wx = map.cx + (x - W / 2) / map.s, wy = map.cy - (y - H / 2) / map.s;
+  for (const L of LOTS) { const b = L.bb; if (wx < b[0] || wx > b[2] || wy < b[1] || wy > b[3]) continue; let ins = false; for (const r of L.rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > wy) !== (r[j][1] > wy) && wx < (r[j][0] - r[i][0]) * (wy - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) ins = !ins; if (ins) return L; }
+  return null;
+}
+let mpend = false;
+function drawMap() { if (!mpend && map.ready) { mpend = true; requestAnimationFrame(paintMap); } }
+function paintMap() {
+  mpend = false; if (!HOME) return;
+  const dpr = devicePixelRatio || 1, W = mc.clientWidth, H = mc.clientHeight, s = map.s;
+  if (mc.width !== Math.round(W * dpr) || mc.height !== Math.round(H * dpr)) { mc.width = Math.round(W * dpr); mc.height = Math.round(H * dpr); }
+  mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.fillStyle = pal.street; mctx.fillRect(0, 0, mc.width, mc.height);
+  mctx.setTransform(dpr * s, 0, 0, -dpr * s, dpr * (W / 2 - map.cx * s), dpr * (H / 2 + map.cy * s));
+  const x0 = map.cx - W / 2 / s, x1 = map.cx + W / 2 / s, y0 = map.cy - H / 2 / s, y1 = map.cy + H / 2 / s;
+  const path = L => { const p = new Path2D(); for (const r of L.rings) { p.moveTo(r[0][0], r[0][1]); for (let i = 1; i < r.length; i++) p.lineTo(r[i][0], r[i][1]); p.closePath(); } return p; };
+  const vis = LOTS.filter(L => L.bb[2] > x0 && L.bb[0] < x1 && L.bb[3] > y0 && L.bb[1] < y1);
+  mctx.lineWidth = 1 / s; mctx.strokeStyle = pal.lotline;
+  for (const L of vis) {
+    const p = L.path2 || (L.path2 = path(L));
+    mctx.fillStyle = L === HOME ? pal.home : L.e ? (L.t === 1 ? pal.a : pal.b) : L.z === 'NR' ? pal.lot : pal.lotdim;
+    mctx.fill(p); mctx.stroke(p);
+  }
+  mctx.beginPath(); mctx.arc(HOME.cx, HOME.cy, NEAR_M, 0, Math.PI * 2); mctx.setLineDash([8 / s, 6 / s]); mctx.lineWidth = 2 / s; mctx.strokeStyle = pal.ink; mctx.stroke(); mctx.setLineDash([]);
+  if (SEL && SEL !== HOME) { mctx.lineWidth = 3.5 / s; mctx.strokeStyle = pal.ink; mctx.stroke(SEL.path2 || path(SEL)); }
+  mctx.lineWidth = 3 / s; mctx.strokeStyle = pal.ink; mctx.stroke(HOME.path2);
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sx = W / 2 + (HOME.cx - map.cx) * s, sy = H / 2 - (HOME.cy - map.cy) * s, R = 13;
+  mctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? R * 0.45 : R, a = -Math.PI / 2 + k * Math.PI / 5; mctx.lineTo(sx + r * Math.cos(a), sy + r * Math.sin(a)); } mctx.closePath();
+  mctx.fillStyle = pal.home; mctx.fill(); mctx.lineWidth = 2; mctx.strokeStyle = pal.ink; mctx.lineJoin = 'round'; mctx.stroke();
+}
+
+/* ---------- 3D: your home and the lots around it, on the same timeline ---------- */
+const nb = {v: null, lots: [], elig: [], year: 2040, on(x) { if (this.v) this.v.on(x); }};
+let playing2 = false, praf2 = 0;
+function buildNear() {
+  stopPlay2();
+  if (!nb.v) nb.v = makeView($('nc'), {min: 30, max: 420});
+  const v = nb.v, L0 = HOME, c = [L0.cx, L0.cy];
+  clearGroup(v.root); v.scene.background = new THREE.Color(pal.street);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(CTX_M * 10, CTX_M * 10).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({color: new THREE.Color(pal.street3d)}));
+  ground.receiveShadow = true; v.root.add(flatLayer(ground, -5));
+  const lots = LOTS.filter(L => Math.hypot(L.cx - c[0], L.cy - c[1]) < CTX_M), lp = [];
+  for (const L of lots) for (let k = 0; k < L.rings.length; k++) { try { flat(lp, lotRing(L, k, c), 0.03); } catch (e) {} }
+  v.root.add(flatLayer(mesh(lp, pal.lot, {cast: false}), -4));
+  faintLines(v, lots.flatMap(L => L.rings.map((r, k) => lotRing(L, k, c))), 300, 1200, 0.3);
+  v.root.add(flatLayer(lineLoops(lots.filter(L => Math.hypot(L.cx - c[0], L.cy - c[1]) < NEAR_M * 1.6).flatMap(L => L.rings.map((r, k) => lotRing(L, k, c))), pal.lotline, 0.06), -3));
+  nb.elig = lots.filter(L => L !== L0 && L.e);
+  const conv = nb.elig.filter(L => L.pl);
+  const convSet = new Set(conv), keep = [], keepR = [], home = [], homeR = [];
+  nb.lots = conv.map(L => ({L, old: new THREE.Group(), neu: new THREE.Group()}));
+  const per = new Map(nb.lots.map(o => [o.L, o]));
+  for (const B of BLD) {
+    if (Math.hypot(B.cx - c[0], B.cy - c[1]) > CTX_M) continue;
+    const L = B.lot >= 0 ? LOTS[B.lot] : null, g = bldGeo(B, c, true);
+    if (L === L0) { home.push(...g.w); homeR.push(...g.r); }
+    else if (L && convSet.has(L)) { const o = per.get(L), m = mesh(g.w, pal.eb); o.old.add(m, edgesOf(m, pal.ink, 0.3)); if (g.r.length) o.old.add(mesh(g.r, pal.roof)); }
+    else { keep.push(...g.w); keepR.push(...g.r); }
+  }
+  if (keep.length) { const m = mesh(keep, pal.eb); v.root.add(m, edgesOf(m, pal.ink, 0.25)); }
+  if (keepR.length) v.root.add(mesh(keepR, pal.roof));
+  let top = 10 * FT;
+  if (home.length) { const m = mesh(home, pal.home); v.root.add(m, edgesOf(m, pal.ink, 0.5)); m.geometry.computeBoundingBox(); top = m.geometry.boundingBox.max.y; }
+  if (homeR.length) { const m = mesh(homeR, pal.home); v.root.add(m); m.geometry.computeBoundingBox(); top = Math.max(top, m.geometry.boundingBox.max.y); }
+  v.root.add(flatLayer(lineLoops(L0.rings.map((r, k) => lotRing(L0, k, c)), pal.ink, 0.07), -2));
+  const pin = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5, 20).rotateX(Math.PI), new THREE.MeshLambertMaterial({color: new THREE.Color(pal.home)}));
+  pin.position.set(0, top + 7, 0); const ball = new THREE.Mesh(new THREE.SphereGeometry(2.4, 20, 12), pin.material); ball.position.set(0, top + 10.2, 0);
+  v.root.add(pin, ball);
+  for (const o of nb.lots) {
+    const m = mesh(newGeo(o.L, c), o.L.t === 1 ? pal.nb : pal.nb4, {});
+    o.neu.add(m, edgesOf(m, pal.ink, 0.45));
+    for (let k = 0; k < o.L.rings.length; k++) { try { const t = []; flat(t, lotRing(o.L, k, c), 0.05); o.neu.add(flatLayer(mesh(t, o.L.t === 1 ? pal.a : pal.b, {cast: false, op: 0.35}), -3)); } catch (e) {} }
+    v.root.add(o.old, o.neu);
+  }
+  v.setSun(CTX_M * 0.8);
+  const d = 150; v.cam.position.set(-d * 0.55, d * 0.6, d * 0.7); v.ctl.target.set(0, 6, 0); v.ctl.update();
+  $('nstatus').hidden = true;
+  setYear2(nb.year);
+  v.on(true);
+}
+function setYear2(y) {
+  nb.year = Math.min(YMAX, Math.max(YMIN, y));
+  let n = 0, homes = 0, near = 0;
+  for (const o of nb.lots) { const done = doneBy(o.L, nb.year); o.neu.visible = done; o.old.visible = !done; if (done) { n++; homes += gain(o.L); if (Math.hypot(o.L.cx - HOME.cx, o.L.cy - HOME.cy) <= NEAR_M) near++; } }
+  $('ys2').value = nb.year; $('yr2').textContent = Math.floor(nb.year);
+  $('yrs2').textContent = nb.year < Y0 ? 'Before building starts (assumed 2030)' : `Year ${Math.floor(nb.year - Y0) + 1} of building`;
+  const N = nb.lots.length, unfit = nb.elig.length - N;
+  $('pcts').textContent = !N ? 'No lots in this view could be rebuilt under the proposal.'
+    : `By ${Math.floor(nb.year)}: ${n} of ${N} eligible ${N === 1 ? 'lot' : 'lots'} in this view rebuilt (${near} within 400 ft of you), about ${fmt(Math.max(0, homes))} more homes.${unfit ? ` ${unfit} more ${unfit === 1 ? 'qualifies' : 'qualify'} on paper but can't fit the building type once setbacks apply.` : ''}`;
+}
+function play2() {
+  if (nb.year >= YMAX - 0.01) setYear2(YMIN);
+  playing2 = true; $('playico2').setAttribute('d', PAUSE); $('play2').setAttribute('aria-label', 'Pause');
+  let last = performance.now();
+  const step = t => { if (!playing2) return; const dt = Math.min(0.1, (t - last) / 1000); last = t; setYear2(nb.year + dt * SPEED); if (nb.year >= YMAX) { stopPlay2(); return; } praf2 = requestAnimationFrame(step); };
+  praf2 = requestAnimationFrame(step);
+}
+function stopPlay2() { playing2 = false; cancelAnimationFrame(praf2); $('playico2').setAttribute('d', PLAY); $('play2').setAttribute('aria-label', 'Play'); }
+$('play2').onclick = () => playing2 ? stopPlay2() : play2();
+$('ys2').addEventListener('input', () => { stopPlay2(); setYear2(+$('ys2').value); });
+
+/* ---------- boot ---------- */
+const MB = n => (n / 1048576).toFixed(1);
+(async () => {
+  let a = 0, b = 0;
+  const prog = () => { $('hstatus').textContent = `Loading Somerville's 13,349 parcels and buildings… ${MB(a + b)} of about 4.2 MB`; };
+  try {
+    const [d, bl, hg, nd] = await Promise.all([getJSON('lots.json', n => { a = n; prog(); }), getJSON('bld.json', n => { b = n; prog(); }),
+      HEIGHTS ? fetch('heights.json').then(r => r.ok ? r.json() : null).catch(() => null) : null,
+      NUDGE ? fetch('nudge.json').then(r => r.ok ? r.json() : null).catch(() => null) : null]);
+    const ND = nd && nd.n === bl.length ? nd.d : null;
+    if (hg && hg.n === bl.length) HGT = hg.h;
+    META = d.meta; LOTS = d.lots; LOTS.forEach((L, i) => { L.i = i; decodeLot(L); });
+    BLD = bl.map(([lot, st, r], i) => { const pts = [], ox = ND ? ND[2 * i] : 0, oy = ND ? ND[2 * i + 1] : 0; let x = 0, y = 0, cx = 0, cy = 0; for (let k = 0; k < r.length; k += 2) { x += r[k]; y += r[k + 1]; pts.push([(x + ox) / 10, (y + oy) / 10]); cx += (x + ox) / 10; cy += (y + oy) / 10; } return {i, lot, st, pts, cx: cx / pts.length, cy: cy / pts.length}; });
+    buildIndex(); schedule();
+    const el = LOTS.filter(L => L.e);
+    $('tA').textContent = fmt(el.filter(L => L.t === 1).length); $('tB').textContent = fmt(el.filter(L => L.t === 2).length);
+    if (typeof THREE === 'undefined' || typeof polygonClipping === 'undefined') throw new Error('3D library');
+    hero.v = makeView($('hc'), {min: 120, max: 3200});
+    if (!reduced) { hero.v.ctl.autoRotate = true; hero.v.ctl.autoRotateSpeed = 0.35; hero.v.ctl.addEventListener('start', () => { hero.v.ctl.autoRotate = false; }); }
+    buildHero(); $('hstatus').hidden = true;
+    route(); if ($('res').hidden) hero.on(true); else stopPlay();
+  } catch (e) {
+    console.error(e);
+    $('hstatus').textContent = LOTS.length ? 'Couldn\'t start the 3D view in this browser. The counts and address search still work.' : 'Couldn\'t load the map data. Check your connection and reload the page.';
+  }
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+{"source": "MBTA V3 API, https://api-v3.mbta.com/stops/{station}?include=child_stops (location_type 2), retrieved 2026-12-04",
+ "Davis": [[42.396742, -71.121989, "College Ave, Tufts University, Buses"], [42.396992, -71.123191, "Holland St, Buses"]],
+ "Porter": [[42.388389, -71.118992, "Somerville Ave (Elevator)"], [42.388475, -71.119212, "Somerville Ave, Massachusetts Ave"], [42.388254, -71.119099, "Massachusetts Ave (East), Buses"], [42.388604, -71.119752, "Massachusetts Ave (West), Buses"], [42.388288, -71.118866, "Somerville Ave, Massachusetts Ave (Elevator)"]],
+ "Ball Square": [[42.399891, -71.111125, "Boston Ave"], [42.399533, -71.110737, "Broadway"]]}
