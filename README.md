@@ -1,8 +1,8 @@
 # Somerville Upzoning Overlay map
 
-An interactive 3D map of the proposed Upzoning Overlay (§8.5) around Davis, Porter, and Ball Square stations. It shows which house lots could be rebuilt as 4- to 6-story buildings, and plays out how the area might change year by year if each eligible lot has a 0.5% chance of being rebuilt in any given year, starting in 2030.
+An interactive 3D map of the proposed Upzoning Overlay (8.5) around Davis, Porter, and Ball Square stations. It shows which house lots could be rebuilt as 4- to 6-story buildings, and plays out how the area might change year by year if each eligible lot has a 0.5% chance of being rebuilt in any given year, starting in 2030.
 
-This is an independent explainer, not a City of Somerville site. The timeline is a scenario, not a forecast.
+This is an independent explainer, not a City of Somerville site. The timeline shows likely scenario, not a forecast of real projects.
 
 ## What's in this repo
 
